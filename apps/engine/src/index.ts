@@ -1,4 +1,5 @@
 import Redis from "ioredis";
+import { Engine } from "./trade/engine";
 
 import env from "dotenv";
 env.config();
@@ -18,7 +19,7 @@ async function main() {
 
       console.log(parsed);
 
-      //  redis
+      Engine.getInstance().process(parsed);
     }
   }
 }
