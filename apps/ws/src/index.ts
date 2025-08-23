@@ -21,20 +21,83 @@ const UserManager = new Map<
 
 const channelSubscribers = new Map<string, number>();
 
-const subscribeChannel = (room: string) => {};
+const subscribeChannel = (room: string) => {
+  if (!channelSubscribers.has(room)) {
+    channelSubscribers.set(room, 1);
 
-const unsubscribeChannle = (room: string) => {};
+    subscriberClient.subscribe(room);
+  } else {
+    channelSubscribers.set(room, channelSubscribers.get(room)! + 1);
+  }
+};
+
+const unsubscribeChannel = (room: string) => {
+  const count = channelSubscribers.get(room);
+
+  if (count !== undefined) {
+    if (count <= 1) {
+      subscriberClient.unsubscribe(room);
+
+      channelSubscribers.delete(room);
+    } else {
+      channelSubscribers.set(room, count - 1);
+    }
+  }
+};
 
 wss.on("connection", (socket) => {
   const userId = uuid();
 
   UserManager.set(socket, { userId, rooms: [] });
 
-  socket.on("message", () => {
-    // subscribe to pubsub channel
+  socket.on("message", (data) => {
+    try {
+      const parsed = JSON.parse(data.toString());
+
+      const { type, room } = parsed;
+
+      if (!type || !room) return;
+
+      if (type === "SUBSCRIBE") {
+        const user = UserManager.get(socket);
+
+        if (user && !user.rooms.includes(room)) {
+          user.rooms.push(room);
+          subscribeChannel(room);
+        }
+      }
+
+      if (type === "UNSUBSCRIBE") {
+        const user = UserManager.get(socket);
+
+        if (user) {
+          user.rooms = user.rooms.filter((x) => x !== room);
+        }
+
+        unsubscribeChannel(room);
+      }
+    } catch (error) {
+      console.error("failed to parse messaege ", error);
+    }
   });
 
   socket.on("close", () => {
-    // unsubscribe to that pubsub channel
+    const user = UserManager.get(socket);
+
+    if (user) {
+      for (const room of user.rooms) {
+        unsubscribeChannel(room);
+      }
+    }
+
+    UserManager.delete(socket);
+  });
+});
+
+subscriberClient.on("message", (channel, message) => {
+  UserManager.forEach((User, UserWS) => {
+    if (User.rooms.includes(channel) && UserWS.readyState === WebSocket.OPEN) {
+      UserWS.send(message);
+    }
   });
 });
