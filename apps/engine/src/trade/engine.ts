@@ -75,13 +75,13 @@ export class Engine {
       case "create_user":
         try {
           const userId = message.payload.userId;
-          const { message: simpleres, status } = this.createUser(userId);
+          const { message: engineresponse, status } = this.createUser(userId);
 
           RedisManager.getInstance().sendToApi(clientId, {
-            type: "simpleres",
+            type: "engineresponse",
             status,
             payload: {
-              simpleres,
+              engineresponse,
             },
           });
         } catch (error) {
@@ -91,13 +91,14 @@ export class Engine {
       case "create_event":
         try {
           const eventName = message.payload.eventName;
-          const { message: simpleres, status } = this.createEvent(eventName);
+          const { message: engineresponse, status } =
+            this.createEvent(eventName);
 
           RedisManager.getInstance().sendToApi(clientId, {
-            type: "simpleres",
+            type: "engineresponse",
             status,
             payload: {
-              simpleres,
+              engineresponse,
             },
           });
         } catch (e) {
@@ -106,13 +107,13 @@ export class Engine {
         break;
       case "reset":
         try {
-          const { message: simpleres, status } = this.resetEvent();
+          const { message: engineresponse, status } = this.resetEvent();
 
           RedisManager.getInstance().sendToApi(clientId, {
-            type: "simpleres",
+            type: "engineresponse",
             status,
             payload: {
-              simpleres,
+              engineresponse,
             },
           });
         } catch (e) {
@@ -122,13 +123,16 @@ export class Engine {
       case "add_money":
         try {
           const { userId, amount } = message.payload;
-          const { message: simpleres, status } = this.AddMoney(userId, amount);
+          const { message: engineresponse, status } = this.AddMoney(
+            userId,
+            amount
+          );
 
           RedisManager.getInstance().sendToApi(clientId, {
-            type: "simpleres",
+            type: "engineresponse",
             status,
             payload: {
-              simpleres,
+              engineresponse,
             },
           });
 
@@ -150,20 +154,19 @@ export class Engine {
       case "mint_tokens":
         try {
           const { userId, event, noOfTokens } = message.payload;
-          const { message: simpleres, status } = this.MintTokens(
+          const { message: engineresponse, status } = this.MintTokens(
             userId,
             event,
             noOfTokens
           );
 
           RedisManager.getInstance().sendToApi(clientId, {
-            type: "simpleres",
+            type: "engineresponse",
             status,
             payload: {
-              simpleres,
+              engineresponse,
             },
           });
-          //TODO: send to archiver
         } catch (error) {
           console.log("error adding money", error);
         }
@@ -188,7 +191,7 @@ export class Engine {
       case "sell_tokens":
         try {
           const { userId, event, noOfTokens, type, price } = message.payload;
-          const simpleres = this.sellOrder(
+          const engineresponse = this.sellOrder(
             userId,
             event,
             noOfTokens,
@@ -197,14 +200,12 @@ export class Engine {
           );
 
           RedisManager.getInstance().sendToApi(clientId, {
-            type: "simpleres",
-            status: simpleres.status,
+            type: "engineresponse",
+            status: engineresponse.status,
             payload: {
-              simpleres: simpleres.message,
+              engineresponse: engineresponse.message,
             },
           });
-
-          //TODO: send to archiver
         } catch (e) {
           console.log("error selling stock", e);
         }
@@ -212,7 +213,7 @@ export class Engine {
       case "buy_tokens":
         try {
           const { userId, event, noOfTokens, type, price } = message.payload;
-          const simpleres = this.buyOrder(
+          const engineresponse = this.buyOrder(
             userId,
             event,
             noOfTokens,
@@ -221,14 +222,12 @@ export class Engine {
           );
 
           RedisManager.getInstance().sendToApi(clientId, {
-            type: "simpleres",
-            status: simpleres.status,
+            type: "engineresponse",
+            status: engineresponse.status,
             payload: {
-              simpleres: simpleres.message,
+              engineresponse: engineresponse.message,
             },
           });
-
-          //TODO: send to archiver
         } catch (e) {
           console.log("error selling stock", e);
         }
@@ -241,14 +240,23 @@ export class Engine {
 
     if (!currentBook) return null;
 
-    const result: Record<YesNo, { asks: Record<string, number> }> = {
-      YES: { asks: {} },
-      NO: { asks: {} },
+    const result: Record<
+      YesNo,
+      { asks: Record<string, number>; bids: Record<string, number> }
+    > = {
+      YES: { asks: {}, bids: {} },
+      NO: { asks: {}, bids: {} },
     };
 
     (["YES", "NO"] as YesNo[]).forEach((type) => {
       result[type].asks = Object.fromEntries(
         Object.entries(currentBook[type].asks).map(([price, data]) => [
+          price,
+          data.total,
+        ])
+      );
+      result[type].bids = Object.fromEntries(
+        Object.entries(currentBook[type].bids).map(([price, data]) => [
           price,
           data.total,
         ])
@@ -284,7 +292,6 @@ export class Engine {
     }
   }
 
-  //TODO: createEvent
   resetEvent() {
     try {
       this.orderBook.set("btc", {
@@ -327,7 +334,7 @@ export class Engine {
     const balances = this.balances.get(userId);
     amount *= 100;
     try {
-      balances!.available += amount; // objects are references, you can mutate it directly
+      balances!.available += amount;
       return { message: `added balance ${amount} to ${userId}`, status: 200 };
     } catch (error) {
       console.log(error);
@@ -455,7 +462,6 @@ export class Engine {
     let remainingQuantity = noOfTokens;
     let status = "Matching sell order...";
 
-    // Lock seller's stocks
     sellerStocks[event][type].available -= remainingQuantity;
     sellerStocks[event][type].locked += remainingQuantity;
 
@@ -473,11 +479,9 @@ export class Engine {
       order.quantity -= matchedQty;
       bids!.total -= matchedQty;
 
-      // Update buyer
       buyerStocks![event]![type].available += matchedQty;
       buyerBalance!.locked -= matchedQty * price;
 
-      // Update seller
       sellerStocks[event][type].locked -= matchedQty;
       sellerBalance!.available += matchedQty * price;
 
@@ -504,11 +508,9 @@ export class Engine {
       order.quantity -= matchedQty;
       reverseAsks!.total -= matchedQty;
 
-      // Update reverse ask counterparty
       counterStocks![event]![reverseType].locked -= matchedQty;
-      counterBalance!.available += matchedQty * price; // they get paid for opposing bet
+      counterBalance!.available += matchedQty * price;
 
-      // Update seller
       sellerStocks[event][type].locked -= matchedQty;
       sellerBalance!.available += matchedQty * price;
 
@@ -534,8 +536,8 @@ export class Engine {
     }
 
     // send event to websocket
-    const onlyAsksWithTotals = this.generateAsks(event);
-    RedisManager.getInstance().publishMessage(event, onlyAsksWithTotals!);
+    const AsksAndBidsWithTotals = this.generateAsks(event);
+    RedisManager.getInstance().publishMessage(event, AsksAndBidsWithTotals!);
     return { message: `${status}`, status: 200 };
   }
 
@@ -647,8 +649,8 @@ export class Engine {
     }
 
     // send event to websocket
-    const onlyAsksWithTotals = this.generateAsks(event);
-    RedisManager.getInstance().publishMessage(event, onlyAsksWithTotals!);
+    const AsksAndBidsWithTotals = this.generateAsks(event);
+    RedisManager.getInstance().publishMessage(event, AsksAndBidsWithTotals!);
 
     return { message: `${status}`, status: 200 };
   }

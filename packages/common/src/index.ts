@@ -2,7 +2,7 @@ export type MessageFromEngine = {
   type: string;
   status: number;
   payload: {
-    simpleres?: string;
+    engineresponse?: string;
     available?: number;
     locked?: number;
   };

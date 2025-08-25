@@ -27,7 +27,9 @@ tradeRouter.post("/buy", async (req, res) => {
     },
   });
 
-  res.status(response.status).json({ message: response.payload.simpleres });
+  res
+    .status(response.status)
+    .json({ message: response.payload.engineresponse });
 });
 
 tradeRouter.post("/sell", async (req, res) => {
@@ -55,7 +57,9 @@ tradeRouter.post("/sell", async (req, res) => {
     },
   });
 
-  res.status(response.status).json({ message: response.payload.simpleres });
+  res
+    .status(response.status)
+    .json({ message: response.payload.engineresponse });
 });
 
 tradeRouter.post("/reset", async (_, res) => {
@@ -63,5 +67,7 @@ tradeRouter.post("/reset", async (_, res) => {
     type: "reset",
   });
 
-  res.status(response.status).json({ message: response.payload.simpleres });
+  res
+    .status(response.status)
+    .json({ message: response.payload.engineresponse });
 });

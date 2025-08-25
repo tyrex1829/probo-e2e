@@ -44,6 +44,7 @@ export class Archiver {
         );
         break;
       }
+      // can setup stock history of user(addon Feature)
     }
   }
 

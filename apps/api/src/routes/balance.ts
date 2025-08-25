@@ -3,6 +3,7 @@ import { RedisManager } from "../config/redisManager";
 
 export const balanceRouter: Router = Router();
 
+// did post because of no auth, so send userId in body to check balance
 balanceRouter.post("/check", async (req, res) => {
   const { userId } = req.body;
 
@@ -16,7 +17,7 @@ balanceRouter.post("/check", async (req, res) => {
   res.status(response.status).json({ available: response.payload.available });
 });
 
-balanceRouter.post("/addfree", async (req, res) => {
+balanceRouter.post("/addmoney", async (req, res) => {
   let { userId, amount } = req.body;
   amount *= 100;
 
@@ -28,7 +29,9 @@ balanceRouter.post("/addfree", async (req, res) => {
     },
   });
 
-  res.status(response.status).json({ message: response.payload.simpleres });
+  res
+    .status(response.status)
+    .json({ message: response.payload.engineresponse });
 });
 
 balanceRouter.post("/mint", async (req, res) => {
@@ -43,26 +46,29 @@ balanceRouter.post("/mint", async (req, res) => {
     },
   });
 
-  res.status(response.status).json({ message: response.payload.simpleres });
+  res
+    .status(response.status)
+    .json({ message: response.payload.engineresponse });
 });
 
-balanceRouter.post("/createOrder", async (req, res) => {
-  const { amount } = req.body;
+// setup razor pay here
+// balanceRouter.post("/createOrder", async (req, res) => {
+//   const { amount } = req.body;
 
-  const options = {
-    amount: amount * 100,
-    currency: "INR",
-    receipt: `receipt_order_1`,
-  };
+//   const options = {
+//     amount: amount * 100,
+//     currency: "INR",
+//     receipt: `receipt_order_1`,
+//   };
 
-  try {
-    // setup razor pay here
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "something went wrong with payment",
-    });
-  }
-});
+//   try {
+//     // setup razor pay here
+//   } catch (error) {
+//     res.status(500).json({
+//       success: false,
+//       message: "something went wrong with payment",
+//     });
+//   }
+// });
 
 // verify the payment with razor pay
