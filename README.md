@@ -1,3 +1,8 @@
+<img width="1588" height="944" alt="Screenshot 2025-09-23 184712" src="https://github.com/user-attachments/assets/005b57b5-78db-41d8-80ac-7f8c66c80671" />
+
+
+
+
 # Turborepo starter
 
 This Turborepo starter is maintained by the Turborepo core team.
